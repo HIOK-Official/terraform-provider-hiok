@@ -23,11 +23,16 @@ A managed MySQL server.
 
 - `admin_password` (String, Sensitive)
 - `admin_username` (String)
+- `backup_every_hours` (Number) Hours between automatic backups: 24 (default), 12 or 6.
+- `backup_retention_days` (Number) Days a backup is kept, 7 to 35 (default 7).
 - `database_name` (String)
 - `engine_version` (String)
 - `region` (String)
+- `resource_group_id` (String) Resource group the resource is placed in.
+- `restore_from_backup_id` (String) Create the server from this backup. Its users and passwords come with it.
 - `sku` (String)
 - `storage_gb` (Number)
+- `subscription_id` (String) Subscription the resource is billed to.
 
 ### Read-Only
 

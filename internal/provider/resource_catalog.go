@@ -52,6 +52,7 @@ func catalogResources() map[string]*schema.Resource {
 				reqStr("name", "name", "Snapshot name."),
 				str("description", "description", ""),
 				boolean("include_memory", "includeMemory", false, "Capture RAM too, so a restore resumes execution."),
+				strList("regions", "regions", "Further regions to keep a copy in.").writeOnly(),
 				computed("state", "state", fString, "What the VM was doing when it was taken."),
 				computed("created_at", "createdAt", fString, ""),
 			},
@@ -78,6 +79,40 @@ func catalogResources() map[string]*schema.Resource {
 		},
 
 		// ── networking ──────────────────────────────────────────────────────
+		"hiok_private_dns_zone": {
+			Description: "A private DNS zone: names that resolve only inside the virtual networks it is linked to " +
+				"(hiok_private_dns_link). The zone is global; link it to networks in any region.",
+			CreatePath: "/api/privatedns/zones", ReadPath: "/api/privatedns/zones/{id}", DeletePath: "/api/privatedns/zones/{id}",
+			Fields: append([]restField{
+				reqStr("name", "name", "The zone, e.g. corp.internal (two or more labels).").forceNew(),
+				computed("record_count", "recordCount", fInt, "Records in the zone."),
+				computed("link_count", "linkCount", fInt, "Virtual networks linked to it."),
+			}, placement()...),
+		},
+		"hiok_private_dns_record": {
+			Description: "A record in a private DNS zone. Changing any field replaces the record.",
+			CreatePath:  "/api/privatedns/zones/{zone_id}/records", ListPath: "/api/privatedns/zones/{zone_id}/records",
+			DeletePath: "/api/privatedns/zones/{zone_id}/records/{id}",
+			Fields: []restField{
+				parent("zone_id", "The zone's id (hiok_private_dns_zone.x.id)."),
+				reqStr("name", "name", `Name relative to the zone ("app"), or "@" for the zone itself.`).forceNew(),
+				reqStr("type", "type", "A, AAAA, CNAME, TXT, MX or SRV.").forceNew(),
+				reqStr("value", "value", `A/AAAA: an address. CNAME: a host. TXT: text. MX: "10 mail.corp.internal". SRV: "0 5 443 api.corp.internal".`).forceNew(),
+				num("ttl", "ttl", "Seconds, 30-86400 (default 300).").forceNew(),
+			},
+		},
+		"hiok_private_dns_link": {
+			Description: "Links a private DNS zone to a virtual network: machines on the network resolve the zone's names " +
+				"through the network's gateway, and, with auto_registration, by their own names in the zone.",
+			CreatePath: "/api/privatedns/zones/{zone_id}/links", ListPath: "/api/privatedns/zones/{zone_id}/links",
+			DeletePath: "/api/privatedns/zones/{zone_id}/links/{id}",
+			Fields: []restField{
+				parent("zone_id", "The zone's id."),
+				reqStr("vnet_id", "vnetId", "The virtual network's id.").forceNew(),
+				str("name", "name", "Link name (default <network>-link).").forceNew(),
+				boolean("auto_registration", "autoRegistration", false, "Register every machine on the network as <machine>.<zone>. One zone per network.").forceNew(),
+			},
+		},
 		"hiok_subnet": {
 			Description:  "A subnet of a virtual network.",
 			CreateMethod: "PUT", CreatePath: "/api/VirtualNetwork/{vnet_id}/subnets",
@@ -122,16 +157,16 @@ func catalogResources() map[string]*schema.Resource {
 			DeletePath: "/api/storageaccount/{account_id}/containers/{name}?force={force_destroy}",
 			Fields: []restField{
 				parent("account_id", "The storage account's id."),
-				reqStr("name", "name", "").forceNew(),
-				str("kind", "kind", "blob (default), block, fileshare or filesystem.").forceNew(),
+				reqStr("name", "name", "").noUpdate(),
+				str("kind", "kind", "blob (default), block, fileshare or filesystem.").noUpdate(),
 				str("access_level", "accessLevel", "private (default), blob or container."),
 				str("access_tier", "accessTier", "hot, cool or archive."),
 				boolean("versioning_enabled", "versioningEnabled", false, ""),
 				num("quota_gb", "quotaGb", "For a file share: its size limit."),
-				str("protocol", "protocol", "File share protocol label.").forceNew(),
-				str("default_owner", "defaultOwner", "Filesystem: POSIX owner of new items.").forceNew(),
-				str("default_group", "defaultGroup", "Filesystem: POSIX group of new items.").forceNew(),
-				str("default_mode", "defaultMode", "Filesystem: mode of new items, e.g. 0644.").forceNew(),
+				str("protocol", "protocol", "File share protocol label.").noUpdate(),
+				str("default_owner", "defaultOwner", "Filesystem: POSIX owner of new items.").noUpdate(),
+				str("default_group", "defaultGroup", "Filesystem: POSIX group of new items.").noUpdate(),
+				str("default_mode", "defaultMode", "Filesystem: mode of new items, e.g. 0644.").noUpdate(),
 				strList("replica_regions", "replicaRegions", ""),
 				strMap("metadata", "metadata", ""),
 				{Attr: "force_destroy", Kind: fBool, Optional: true, Default: false, PathOnly: true,
@@ -151,6 +186,7 @@ func catalogResources() map[string]*schema.Resource {
 				parent("account_id", "The storage account's id."),
 				reqStr("name", "name", ""),
 				str("access_level", "accessLevel", ""),
+				num("quota_gb", "quotaGb", "Its size limit.").writeOnly(),
 			},
 		},
 		"hiok_storage_table": {
@@ -162,6 +198,7 @@ func catalogResources() map[string]*schema.Resource {
 				parent("account_id", "The storage account's id."),
 				reqStr("name", "name", ""),
 				str("access_level", "accessLevel", ""),
+				num("quota_gb", "quotaGb", "Its size limit.").writeOnly(),
 			},
 		},
 		"hiok_storage_lifecycle_rule": {
@@ -294,7 +331,7 @@ func catalogResources() map[string]*schema.Resource {
 			UpdateMethod: "PUT", UpdatePath: "/api/hiok-id/users/{id}",
 			DeletePath: "/api/hiok-id/users/{id}",
 			Fields: []restField{
-				reqStr("email", "email", "").forceNew(),
+				reqStr("email", "email", "").noUpdate(),
 				str("role", "role", "owner, contributor or reader.").withDefault("reader"),
 				computed("status", "status", fString, "invited, active or disabled."),
 				computed("effective_role", "effectiveRole", fString, ""),
@@ -326,7 +363,7 @@ func catalogResources() map[string]*schema.Resource {
 				str("description", "description", ""),
 				reqStr("metric", "metric", "availability, cpu, memoryPercent or diskPercent."),
 				str("comparison", "comparison", "gt, gte, lt or lte.").withDefault("gt"),
-				restField{Attr: "threshold", JSON: "threshold", Kind: fFloat, Required: true},
+				{Attr: "threshold", JSON: "threshold", Kind: fFloat, Required: true},
 				num("window_minutes", "windowMinutes", "Minutes the condition must hold.").withDefault(5),
 				str("severity", "severity", "info, warning or critical.").withDefault("warning"),
 				boolean("enabled", "enabled", true, ""),

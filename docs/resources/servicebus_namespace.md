@@ -3,12 +3,12 @@
 page_title: "hiok_servicebus_namespace Resource - hiok"
 subcategory: ""
 description: |-
-  A Hiok Service Bus namespace: the isolation boundary for queues and topics.
+  A HiokCloud Service Bus namespace: the isolation boundary for queues and topics.
 ---
 
 # hiok_servicebus_namespace (Resource)
 
-A Hiok Service Bus namespace: the isolation boundary for queues and topics.
+A HiokCloud Service Bus namespace: the isolation boundary for queues and topics.
 
 
 

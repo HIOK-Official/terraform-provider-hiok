@@ -22,8 +22,14 @@ An Event Mesh stream: partitioned event ingest that stays replayable.
 
 ### Optional
 
+- `capture_enabled` (Boolean) Write every event to a storage account as well.
+- `capture_path` (String)
+- `capture_storage_account_id` (String)
 - `partition_count` (Number) Partitions; determines read parallelism.
 - `retention_hours` (Number) How long events stay replayable.
+- `retention_size_mb` (Number) Size at which the oldest events are dropped.
+- `schema_definition` (String)
+- `schema_type` (String)
 
 ### Read-Only
 

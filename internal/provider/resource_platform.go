@@ -58,6 +58,18 @@ func optionalString(d *schema.ResourceData, key, field string, payload map[strin
 }
 
 // deleteByID is the shape almost every delete takes here.
+// stillThere reads a resource by its id only to notice that somebody removed it.
+func stillThere(path string) schema.ReadContextFunc {
+	return func(_ context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+		err := m.(*client.Client).Do(context.Background(), "GET", path+"/"+d.Id(), nil, nil)
+		if client.IsNotFound(err) {
+			d.SetId("")
+			return nil
+		}
+		return diag.FromErr(err)
+	}
+}
+
 func deleteByID(c *client.Client, path string, d *schema.ResourceData) diag.Diagnostics {
 	if err := c.Do(context.Background(), "DELETE", fmt.Sprintf("%s/%s", path, d.Id()), nil, nil); err != nil && !client.IsNotFound(err) {
 		return diag.FromErr(err)
@@ -138,7 +150,7 @@ func resourceContainerRegistry() *schema.Resource {
 	return &schema.Resource{
 		Description:   "A private container registry.",
 		CreateContext: containerRegistryCreate,
-		ReadContext:   schema.NoopContext,
+		ReadContext:   stillThere("/api/container-registry"),
 		DeleteContext: func(_ context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 			return deleteByID(m.(*client.Client), "/api/container-registry", d)
 		},
@@ -189,7 +201,7 @@ func resourceCache() *schema.Resource {
 	return &schema.Resource{
 		Description:   "A managed in-memory cache.",
 		CreateContext: cacheCreate,
-		ReadContext:   schema.NoopContext,
+		ReadContext:   stillThere("/api/Cache"),
 		DeleteContext: func(_ context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 			return deleteByID(m.(*client.Client), "/api/Cache", d)
 		},
@@ -240,7 +252,7 @@ func relationalResource(engine, path, defaultSku string) *schema.Resource {
 	return &schema.Resource{
 		Description:   fmt.Sprintf("A managed %s server.", engine),
 		CreateContext: relationalCreate(path),
-		ReadContext:   schema.NoopContext,
+		ReadContext:   stillThere(path),
 		DeleteContext: func(_ context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 			return deleteByID(m.(*client.Client), path, d)
 		},
@@ -274,6 +286,9 @@ func relationalCreate(path string) schema.CreateContextFunc {
 		optionalString(d, "engine_version", "engineVersion", payload)
 
 		var resp map[string]any
+		if err := mergeExtras(d, payload, "hiok_mysql_database"); err != nil {
+			return diag.FromErr(err)
+		}
 		if err := c.Do(context.Background(), "POST", path, payload, &resp); err != nil {
 			return diag.FromErr(err)
 		}
@@ -288,7 +303,7 @@ func resourceStreamJob() *schema.Resource {
 	return &schema.Resource{
 		Description:   "A stream analytics job.",
 		CreateContext: streamJobCreate,
-		ReadContext:   schema.NoopContext,
+		ReadContext:   stillThere("/api/StreamAnalytics"),
 		DeleteContext: func(_ context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 			return deleteByID(m.(*client.Client), "/api/StreamAnalytics", d)
 		},

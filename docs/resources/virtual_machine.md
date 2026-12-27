@@ -45,6 +45,7 @@ resource "hiok_virtual_machine" "example" {
 - `gateway` (String)
 - `generate_ssh_key` (Boolean) Generate an ed25519 keypair for the cloud-init user. The private key is returned in `private_key_openssh` (stored in Terraform state, so protect your state).
 - `image` (String) Base image ID, as listed in `hiok_vm_images.ids` (e.g. `ubuntu-24.04-amd64`, `debian-12-amd64`).
+- `keep_os_disk_on_destroy` (Boolean) Keep the operating system disk as a disk of its own when the machine is destroyed. It costs money until it is deleted. Data disks (hiok_disk) are never removed with the machine.
 - `mac_address` (String)
 - `network_name` (String) Virtual network to attach to, usually a `hiok_virtual_network` name.
 - `ovs_bridge_name` (String)

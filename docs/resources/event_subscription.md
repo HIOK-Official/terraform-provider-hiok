@@ -23,11 +23,15 @@ Filters a stream and delivers matching events to a handler.
 
 ### Optional
 
+- `advanced_filters` (String) Further conditions (JSON).
 - `event_format` (String)
+- `event_ttl_seconds` (Number) How long delivery is tried.
 - `handler_type` (String) webhook, servicebus_queue, pulse_stream.
 - `included_event_types` (List of String) Only these event types are delivered.
 - `max_delivery_attempts` (Number)
+- `max_events_per_batch` (Number)
 - `subject_begins_with` (String)
+- `subject_ends_with` (String) Only events whose subject ends like this.
 - `target_topic` (String) Target topic for forwarding handlers.
 - `webhook_url` (String) Target URL when handler_type is webhook.
 

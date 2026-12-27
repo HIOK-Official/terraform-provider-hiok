@@ -66,7 +66,7 @@ func findContainer(ctx context.Context, c *client.Client, name string) (*contain
 	var resp struct {
 		Data []containerInfo `json:"data"`
 	}
-	body := map[string]any{"pageNumber": 1, "pageSize": 1000}
+	body := map[string]any{"pageIndex": 1, "pageSize": 1000}
 	if err := c.DoIdempotent(ctx, http.MethodPost, "/api/Containers/listallcontainers", body, &resp); err != nil {
 		return nil, err
 	}

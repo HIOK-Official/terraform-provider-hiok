@@ -26,8 +26,10 @@ A managed Kubernetes cluster.
 - `node_memory_mb` (Number) Memory per node, in MiB.
 - `region` (String)
 - `resource_group_id` (String) Resource group the resource is placed in.
+- `subnet_id` (String)
 - `subscription_id` (String) Subscription the resource is billed to.
 - `version` (String) Kubernetes version. Defaults to the region's current.
+- `vnet_id` (String) Virtual network the nodes join, by id.
 
 ### Read-Only
 

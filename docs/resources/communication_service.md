@@ -3,12 +3,12 @@
 page_title: "hiok_communication_service Resource - hiok"
 subcategory: ""
 description: |-
-  A Hiok Communication Service: the container for mail domains and senders.
+  A HiokCloud Communication Service: the container for mail domains and senders.
 ---
 
 # hiok_communication_service (Resource)
 
-A Hiok Communication Service: the container for mail domains and senders.
+A HiokCloud Communication Service: the container for mail domains and senders.
 
 
 

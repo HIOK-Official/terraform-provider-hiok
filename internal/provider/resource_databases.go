@@ -10,15 +10,15 @@ import (
 	"github.com/HIOK-Official/terraform-provider-hiok/internal/client"
 )
 
-// ── MongoDB ─────────────────────────────────────────────────────────────────
+// ── Document databases ─────────────────────────────────────────────────────────────────
 
-// resourceMongoCluster manages a MongoDB deployment. Regions are ForceNew because
+// resourceMongoCluster manages a document database (DocumentDB, for MongoDB drivers). Regions are ForceNew because
 // adding a member to a live replica set is a reconfiguration of the set, not a
 // property of the cluster record — presenting it as an in-place edit would promise
 // something the create path does not do.
 func resourceMongoCluster() *schema.Resource {
 	return &schema.Resource{
-		Description: "A managed MongoDB cluster. One region gives a single node; several give " +
+		Description: "A document database for MongoDB drivers. One region gives a single node; several give " +
 			"a replica set with a member in each.",
 		CreateContext: mongoCreate,
 		ReadContext:   mongoRead,
@@ -175,7 +175,7 @@ func mongoCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.Dia
 	if m.Status == "Degraded" && m.StatusMessage != "" {
 		return diag.Diagnostics{{
 			Severity: diag.Warning,
-			Summary:  "MongoDB cluster came up degraded",
+			Summary:  "The document database came up degraded",
 			Detail:   m.StatusMessage,
 		}}
 	}

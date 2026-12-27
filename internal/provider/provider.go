@@ -108,7 +108,6 @@ func New() *schema.Provider {
 			"hiok_cache":              resourceCache(),
 			"hiok_stream_job":         resourceStreamJob(),
 			"hiok_mysql_database":     relationalResource("MySQL", "/api/MySqlDatabase", "Burstable_B1ms"),
-			"hiok_sqlserver_database": relationalResource("SQL Server", "/api/SqlServerDatabase", "Burstable_B1ms"),
 
 			// Newer capabilities, described as code from the start rather than
 			// added to the provider a year after the feature.
@@ -137,6 +136,9 @@ func New() *schema.Provider {
 	}
 	// Resources declared on the REST engine (resource_catalog.go).
 	for name, r := range catalogResources() {
+		p.ResourcesMap[name] = r
+	}
+	for name, r := range serviceResources() {
 		p.ResourcesMap[name] = r
 	}
 	for name, r := range catalogDataSources() {

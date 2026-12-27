@@ -58,7 +58,7 @@ type Server struct {
 var Regions = []map[string]any{
 	{"id": "canada", "name": "canada", "displayName": "Canada", "location": "Beauharnois, Quebec", "isAvailable": true},
 	{"id": "central-india", "name": "central-india", "displayName": "Central India", "location": "Mumbai", "isAvailable": false},
-	{"id": "germany", "name": "germany", "displayName": "Germany", "location": "Frankfurt", "isAvailable": false},
+	{"id": "eu-west-sbg", "name": "eu-west-sbg", "displayName": "Europe (France – Strasbourg)", "location": "Strasbourg, France", "isAvailable": false},
 }
 
 // Images mirrors list-local-vm-images.

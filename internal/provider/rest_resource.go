@@ -30,6 +30,7 @@ const (
 	fBool
 	fStringList
 	fStringMap
+	fIntList
 	// fJSON holds nested configuration as a JSON document (write it with jsonencode()).
 	// Compared semantically, so key order and whitespace never show as a diff.
 	fJSON
@@ -43,9 +44,12 @@ type restField struct {
 	Computed    bool
 	ForceNew    bool
 	Sensitive   bool
-	WriteOnly   bool // sent, never read back (passwords, secret values)
-	NoUpdate    bool // not sent on update
-	PathOnly    bool // used in the URL, not the body
+	WriteOnly   bool   // sent, never read back (passwords, secret values)
+	NoUpdate    bool   // not sent on update
+	PathOnly    bool   // used in the URL, not the body
+	UpdateOnly  bool   // the create call does not take it: sent by an update right after
+	ReadJSON    string // the key it is read back under, when that is another one
+	NullClears  bool   // a null in the answer means "none", not "not said"
 	Default     any
 	Description string
 }
@@ -104,6 +108,10 @@ func (s *restSpec) resource() *schema.Resource {
 			sc.Type = schema.TypeList
 			sc.Elem = &schema.Schema{Type: schema.TypeString}
 			// Always read back (as [] when absent), so safe to accept the API's value.
+			sc.Computed = sc.Computed || (f.Optional && f.Default == nil)
+		case fIntList:
+			sc.Type = schema.TypeList
+			sc.Elem = &schema.Schema{Type: schema.TypeInt}
 			sc.Computed = sc.Computed || (f.Optional && f.Default == nil)
 		case fStringMap:
 			sc.Type = schema.TypeMap
@@ -168,7 +176,8 @@ func (s *restSpec) importState(_ context.Context, d *schema.ResourceData, _ any)
 func (s *restSpec) payload(d *schema.ResourceData, forUpdate bool) (map[string]any, error) {
 	body := map[string]any{}
 	for _, f := range s.Fields {
-		if f.PathOnly || f.JSON == "" || (f.Computed && !f.Optional && !f.Required) || (forUpdate && f.NoUpdate) {
+		if f.PathOnly || f.JSON == "" || (f.Computed && !f.Optional && !f.Required) ||
+			(forUpdate && f.NoUpdate) || (!forUpdate && f.UpdateOnly) {
 			continue
 		}
 		v, set := d.GetOk(f.Attr)
@@ -215,11 +224,15 @@ func (s *restSpec) apply(d *schema.ResourceData, obj map[string]any) {
 		if f.WriteOnly || f.PathOnly || f.JSON == "" {
 			continue
 		}
-		v, ok := obj[f.JSON]
+		key := f.JSON
+		if f.ReadJSON != "" {
+			key = f.ReadJSON
+		}
+		v, ok := obj[key]
 		if !ok {
 			// The API spells some keys with different case.
 			for k, val := range obj {
-				if strings.EqualFold(k, f.JSON) {
+				if strings.EqualFold(k, key) {
 					v, ok = val, true
 					break
 				}
@@ -228,7 +241,12 @@ func (s *restSpec) apply(d *schema.ResourceData, obj map[string]any) {
 		if !ok || v == nil {
 			// An absent list or map is an empty one; left unset it stays "known after
 			// apply" and every plan shows a change nobody made.
+			if ok && f.NullClears {
+				_ = d.Set(f.Attr, "")
+			}
 			switch f.Kind {
+			case fIntList:
+				_ = d.Set(f.Attr, []int{})
 			case fStringList:
 				_ = d.Set(f.Attr, []string{})
 			case fStringMap:
@@ -256,6 +274,16 @@ func (s *restSpec) apply(d *schema.ResourceData, obj map[string]any) {
 				out := make([]string, 0, len(list))
 				for _, item := range list {
 					out = append(out, fmt.Sprint(item))
+				}
+				_ = d.Set(f.Attr, out)
+			}
+		case fIntList:
+			if list, ok := v.([]any); ok {
+				out := make([]int, 0, len(list))
+				for _, item := range list {
+					if n, ok := item.(float64); ok {
+						out = append(out, int(n))
+					}
 				}
 				_ = d.Set(f.Attr, out)
 			}
@@ -537,6 +565,7 @@ func (f restField) forceNew() restField  { f.ForceNew = true; return f }
 func (f restField) required() restField  { f.Required, f.Optional = true, false; return f }
 func (f restField) sensitive() restField { f.Sensitive, f.WriteOnly = true, true; return f }
 func (f restField) noUpdate() restField  { f.NoUpdate = true; return f }
+func (f restField) writeOnly() restField { f.WriteOnly = true; return f }
 func (f restField) withDefault(v any) restField {
 	f.Default = v
 	return f

@@ -3,12 +3,12 @@
 page_title: "hiok_public_ip Resource - hiok"
 subcategory: ""
 description: |-
-  A public IP address allocated from the region's routed prefix and configured on the host so it reaches a container or virtual machine.
+  A public IP address for a virtual machine: set vm_name. Without vm_name it is taken from the region's own pool, which only administrators of a region may do.
 ---
 
 # hiok_public_ip (Resource)
 
-A public IP address allocated from the region's routed prefix and configured on the host so it reaches a container or virtual machine.
+A public IP address for a virtual machine: set vm_name. Without vm_name it is taken from the region's own pool, which only administrators of a region may do.
 
 
 
@@ -26,6 +26,7 @@ A public IP address allocated from the region's routed prefix and configured on 
 - `set_reverse_dns` (Boolean) Publish reverse DNS as well as the forward record. The provider forward-confirms, so this can only succeed once the forward record is live.
 - `target_kind` (String) "container" or "vm". A container is configured by entering its namespace; a VM is reached through its guest agent, so they are not interchangeable.
 - `target_name` (String) The name the HOST knows the guest by: the Docker container name, or the libvirt domain (which for a VM is "<guid>#<name>"). Leave empty to reserve the address without configuring any host.
+- `vm_name` (String) The virtual machine that gets the address.
 
 ### Read-Only
 

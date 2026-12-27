@@ -24,7 +24,7 @@ func resourceStorageAccount() *schema.Resource {
 			reqStr("name", "name", "3-24 lowercase letters and digits.").forceNew(),
 			str("display_name", "displayName", ""),
 			str("description", "description", ""),
-			restField{Attr: "region", JSON: "primaryRegion", Kind: fString, Optional: true, Computed: true, ForceNew: true,
+			{Attr: "region", JSON: "primaryRegion", Kind: fString, Optional: true, Computed: true, ForceNew: true,
 				Description: "Primary region (default: the provider's first region)."},
 			strList("replica_regions", "replicaRegions", "Regions holding a replica."),
 			str("preferred_read_region", "preferredReadRegion", "auto (default) or a region id."),

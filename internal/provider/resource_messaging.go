@@ -14,7 +14,7 @@ import (
 
 func resourceServiceBusNamespace() *schema.Resource {
 	return &schema.Resource{
-		Description:   "A Hiok Service Bus namespace: the isolation boundary for queues and topics.",
+		Description:   "A HiokCloud Service Bus namespace: the isolation boundary for queues and topics.",
 		CreateContext: sbNamespaceCreate,
 		ReadContext:   sbNamespaceRead,
 		DeleteContext: sbNamespaceDelete,
@@ -126,6 +126,9 @@ func sbQueueCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 		"requiresSession":      d.Get("requires_session").(bool),
 		"deadLetteringEnabled": d.Get("dead_lettering_enabled").(bool),
 	}
+	if err := mergeExtras(d, payload, "hiok_servicebus_queue"); err != nil {
+		return diag.FromErr(err)
+	}
 	if err := c.Do(context.Background(), "POST", fmt.Sprintf("/api/ServiceBus/namespaces/%s/queues", ns), payload, nil); err != nil {
 		return diag.FromErr(err)
 	}
@@ -192,6 +195,9 @@ func streamCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.Di
 		"name":           d.Get("name").(string),
 		"partitionCount": d.Get("partition_count").(int),
 		"retentionHours": d.Get("retention_hours").(int),
+	}
+	if err := mergeExtras(d, payload, "hiok_event_stream"); err != nil {
+		return diag.FromErr(err)
 	}
 	if err := c.Do(context.Background(), "POST", fmt.Sprintf("/api/Pulse/namespaces/%s/streams", ns), payload, nil); err != nil {
 		return diag.FromErr(err)
@@ -299,6 +305,9 @@ func eventSubCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		payload["subjectBeginsWith"] = s.(string)
 	}
 
+	if err := mergeExtras(d, payload, "hiok_event_subscription"); err != nil {
+		return diag.FromErr(err)
+	}
 	path := fmt.Sprintf("/api/Pulse/namespaces/%s/streams/%s/subscriptions", ns, stream)
 	if err := c.Do(context.Background(), "POST", path, payload, nil); err != nil {
 		return diag.FromErr(err)

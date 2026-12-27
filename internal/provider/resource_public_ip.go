@@ -21,14 +21,18 @@ import (
 // depends on it.
 func resourcePublicIP() *schema.Resource {
 	return &schema.Resource{
-		Description: "A public IP address allocated from the region's routed prefix and " +
-			"configured on the host so it reaches a container or virtual machine.",
+		Description: "A public IP address for a virtual machine: set vm_name. Without vm_name it is taken from the " +
+			"region's own pool, which only administrators of a region may do.",
 		CreateContext: publicIPCreate,
 		ReadContext:   publicIPRead,
 		DeleteContext: publicIPDelete,
 		Importer:      &schema.ResourceImporter{StateContext: schema.ImportStatePassthroughContext},
 
 		Schema: map[string]*schema.Schema{
+			"vm_name": {
+				Type: schema.TypeString, Optional: true, ForceNew: true,
+				Description: "The virtual machine that gets the address.",
+			},
 			"region": {
 				Type: schema.TypeString, Optional: true, ForceNew: true,
 				Description: "Region whose pool the address comes from. Defaults to the provider's first region.",
@@ -121,7 +125,22 @@ func publicIPRegion(d *schema.ResourceData, c *client.Client) string {
 	return "canada"
 }
 
+// vmAddresses is where the owner of a virtual machine manages its addresses.
+func vmAddresses(vm string) string {
+	return "/api/VirtualMachine/" + url.PathEscape(vm) + "/public-ips"
+}
+
 func publicIPApply(d *schema.ResourceData, a *publicIPAllocation) {
+	if d.Get("vm_name") != "" {
+		// What the platform fills in about the machine is not something the owner chose.
+		_ = d.Set("address", a.Address)
+		_ = d.Set("prefix_length", a.PrefixLength)
+		_ = d.Set("gateway", a.Gateway)
+		_ = d.Set("configured", a.Configured)
+		_ = d.Set("status_message", a.StatusMessage)
+		_ = d.Set("ptr_status", a.PtrStatus)
+		return
+	}
 	_ = d.Set("region", a.Region)
 	_ = d.Set("family", a.Family)
 	_ = d.Set("address", a.Address)
@@ -141,6 +160,7 @@ func publicIPApply(d *schema.ResourceData, a *publicIPAllocation) {
 func publicIPCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	c := meta.(*client.Client)
 
+	path := "/api/Infrastructure/ip-allocations"
 	payload := map[string]any{
 		"region":        publicIPRegion(d, c),
 		"family":        d.Get("family").(int),
@@ -159,10 +179,18 @@ func publicIPCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		}
 	}
 
+	if vm := d.Get("vm_name").(string); vm != "" {
+		path = vmAddresses(vm)
+		payload = map[string]any{"family": d.Get("family").(int), "setReverseDns": d.Get("set_reverse_dns").(bool)}
+		if v, ok := d.GetOk("hostname"); ok {
+			payload["hostname"] = v
+		}
+	}
+
 	var resp struct {
 		Data publicIPAllocation `json:"data"`
 	}
-	if err := c.Do(context.Background(), "POST", "/api/Infrastructure/ip-allocations", payload, &resp); err != nil {
+	if err := c.Do(context.Background(), "POST", path, payload, &resp); err != nil {
 		return diag.FromErr(err)
 	}
 	if resp.Data.ID == "" {
@@ -195,6 +223,25 @@ func publicIPCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.
 func publicIPRead(_ context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	c := meta.(*client.Client)
 
+	if vm := d.Get("vm_name").(string); vm != "" {
+		var held struct {
+			Data struct {
+				Attached []publicIPAllocation `json:"attached"`
+			} `json:"data"`
+		}
+		if err := c.Do(context.Background(), "GET", vmAddresses(vm), nil, &held); err != nil && !client.IsNotFound(err) {
+			return diag.FromErr(err)
+		}
+		for i := range held.Data.Attached {
+			if held.Data.Attached[i].ID == d.Id() {
+				publicIPApply(d, &held.Data.Attached[i])
+				return nil
+			}
+		}
+		d.SetId("")
+		return nil
+	}
+
 	// There is no by-id read, so the region's live list is filtered. Released rows are
 	// deliberately excluded: an address handed back is gone as far as state is
 	// concerned, even though the row survives for the record.
@@ -226,6 +273,9 @@ func publicIPDelete(_ context.Context, d *schema.ResourceData, meta any) diag.Di
 	path := "/api/Infrastructure/ip-allocations/" + d.Id()
 	if v, ok := d.GetOk("target_name"); ok && v.(string) != "" {
 		path += "?targetContainer=" + url.QueryEscape(v.(string))
+	}
+	if vm := d.Get("vm_name").(string); vm != "" {
+		path = vmAddresses(vm) + "/" + url.PathEscape(d.Id())
 	}
 	if err := c.Do(context.Background(), "DELETE", path, nil, nil); err != nil && !client.IsNotFound(err) {
 		return diag.FromErr(err)

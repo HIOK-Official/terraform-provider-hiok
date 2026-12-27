@@ -89,6 +89,9 @@ func groupMemberRead(ctx context.Context, d *schema.ResourceData, meta any) diag
 func groupMemberDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	c := meta.(*client.Client)
 	parts := strings.SplitN(d.Id(), "/", 3)
+	if len(parts) != 3 {
+		return diag.Errorf("the id %q is not <group_id>/<user|serviceprincipal>/<email-or-client-id>", d.Id())
+	}
 	err := c.Do(ctx, "DELETE", "/api/hiok-id/groups/"+url.PathEscape(parts[0])+"/members/"+parts[1]+"/"+url.PathEscape(parts[2]), nil, nil)
 	if err != nil && !client.IsNotFound(err) {
 		return diag.FromErr(err)

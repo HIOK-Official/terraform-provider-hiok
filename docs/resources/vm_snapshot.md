@@ -24,6 +24,7 @@ A restore point of a virtual machine. Destroying it deletes the snapshot.
 
 - `description` (String)
 - `include_memory` (Boolean) Capture RAM too, so a restore resumes execution.
+- `regions` (List of String) Further regions to keep a copy in.
 
 ### Read-Only
 

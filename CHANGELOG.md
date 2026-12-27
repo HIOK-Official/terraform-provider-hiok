@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.0
+
+New resources:
+- `hiok_disk`, `hiok_network_interface` — both can move between machines without being made anew.
+- `hiok_network_security_group`, `hiok_network_security_association`, `hiok_private_endpoint`.
+- `hiok_mesh_network`, `hiok_vpn_connection`, `hiok_ovs_bridge`, `hiok_vxlan_tunnel`.
+- `hiok_ai_suite`, `hiok_ai_key`, `hiok_ai_connection`, `hiok_ai_guardrail`, `hiok_ai_deployment`.
+- `hiok_marketplace_deployment`, `hiok_resource_lock`, `hiok_cost_alert`.
+
+Managed databases: `backup_retention_days`, `backup_every_hours` and `restore_from_backup_id` on
+`hiok_postgres_database` and `hiok_mysql_database`.
+
+More options on `hiok_servicebus_queue`, `hiok_event_stream`, `hiok_event_subscription`,
+`hiok_kubernetes_cluster`, `hiok_storage_queue`, `hiok_storage_table` and `hiok_vm_snapshot`.
+
+Changed:
+- Destroying a `hiok_virtual_machine` now removes its operating system disk and the network interface made with it;
+  they used to stay behind and cost money. `keep_os_disk_on_destroy = true` keeps the disk.
+- `hiok_public_ip` takes `vm_name`, the way every customer gets an address. It only worked for administrators.
+
+Removed:
+- `hiok_sqlserver_database`: HIOK no longer offers managed SQL Server.
+
+Fixed:
+- Caches, registries, MySQL servers and stream jobs that somebody deleted elsewhere are noticed and made again.
+- `hiok_storage_container` and `hiok_id_member` no longer send fields the update does not take.
+
+## 0.6.0
+
+Private DNS:
+- `hiok_private_dns_zone` — a zone (e.g. corp.internal) whose names resolve only inside
+  the virtual networks it is linked to.
+- `hiok_private_dns_record` — A, AAAA, CNAME, TXT, MX and SRV records.
+- `hiok_private_dns_link` — links a zone to a virtual network in any region; with
+  `auto_registration` every machine on the network is reachable as `<machine>.<zone>`.
+
 ## 0.5.0
 
 HIOK ID as code:

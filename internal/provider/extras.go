@@ -59,7 +59,31 @@ var createExtras = map[string][]restField{
 		str("forward_mode", "forwardMode", "nat, route or isolated."),
 		str("bridge_name", "bridgeName", "Bridge name on the host (default: derived from the name)."),
 	},
-	"hiok_kubernetes_cluster": placement(),
+	"hiok_kubernetes_cluster": append([]restField{
+		str("vnet_id", "vnetId", "Virtual network the nodes join, by id."),
+		str("subnet_id", "subnetId", ""),
+	}, placement()...),
+	"hiok_servicebus_queue": {
+		num("max_size_megabytes", "maxSizeMegabytes", "Its size limit."),
+		boolean("requires_duplicate_detection", "requiresDuplicateDetection", false, "Drop a message whose id was seen before."),
+		num("duplicate_detection_window_seconds", "duplicateDetectionWindowSeconds", "How far back ids are remembered."),
+		str("forward_to", "forwardTo", "Queue or topic every message is passed on to."),
+		str("forward_dead_lettered_to", "forwardDeadLetteredTo", "Queue or topic dead-lettered messages are passed on to."),
+	},
+	"hiok_event_stream": {
+		num("retention_size_mb", "retentionSizeMb", "Size at which the oldest events are dropped."),
+		boolean("capture_enabled", "captureEnabled", false, "Write every event to a storage account as well."),
+		str("capture_storage_account_id", "captureStorageAccountId", ""),
+		str("capture_path", "capturePath", ""),
+		str("schema_type", "schemaType", ""),
+		str("schema_definition", "schemaDefinition", ""),
+	},
+	"hiok_event_subscription": {
+		str("subject_ends_with", "subjectEndsWith", "Only events whose subject ends like this."),
+		jsonField("advanced_filters", "advancedFilters", "Further conditions (JSON)."),
+		num("event_ttl_seconds", "eventTtlSeconds", "How long delivery is tried."),
+		num("max_events_per_batch", "maxEventsPerBatch", ""),
+	},
 	"hiok_container_registry": append([]restField{
 		str("admin_username", "adminUsername", "Default: hiokadmin."),
 		str("admin_password", "adminPassword", "Default: generated (read it with data.hiok_container_registry_credentials).").sensitive(),
@@ -86,7 +110,8 @@ var createExtras = map[string][]restField{
 		jsonField("inputs", "inputs", "Input streams (JSON)."),
 		jsonField("outputs", "outputs", "Output sinks (JSON)."),
 	}, placement()...),
-	"hiok_postgres_database": placement(),
+	"hiok_postgres_database": append(databaseBackups(), placement()...),
+	"hiok_mysql_database":    append(databaseBackups(), placement()...),
 	"hiok_virtual_machine": {
 		num("disk_size_gb", "diskSizeGb", "OS disk size."),
 		str("password", "password", "Login password, when auth_type is password.").sensitive(),
@@ -105,6 +130,16 @@ var createExtras = map[string][]restField{
 	"hiok_vpn_client": {
 		num("certificate_validity_days", "certificateValidityDays", "Client certificate lifetime."),
 	},
+}
+
+// databaseBackups are the backup choices of a managed database. Left out, the platform
+// takes one backup a day and keeps it for 7 days.
+func databaseBackups() []restField {
+	return []restField{
+		num("backup_retention_days", "backupRetentionDays", "Days a backup is kept, 7 to 35 (default 7)."),
+		num("backup_every_hours", "backupEveryHours", "Hours between automatic backups: 24 (default), 12 or 6."),
+		str("restore_from_backup_id", "restoreFromBackupId", "Create the server from this backup. Its users and passwords come with it."),
+	}
 }
 
 // addExtras puts each resource's extra options into its schema. They are applied at

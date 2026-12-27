@@ -75,6 +75,8 @@ resource "hiok_integration" "pager" {
 
 Import is supported using the following syntax:
 
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
 ```shell
 # The integration's id. Secrets are not read back; the API keeps the one it holds.
 terraform import hiok_integration.ops_slack 3f2b1c9e-0000-4000-8000-000000000000

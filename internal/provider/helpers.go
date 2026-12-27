@@ -152,6 +152,9 @@ func importState(ctx context.Context, d *schema.ResourceData, _ any) ([]*schema.
 		return nil, fmt.Errorf("invalid import ID %q: expected the resource name", d.Id())
 	}
 	_ = d.Set("imported", true)
+	if _, ok := d.GetOkExists("keep_os_disk_on_destroy"); !ok { //nolint:staticcheck // only virtual machines have it
+		_ = d.Set("keep_os_disk_on_destroy", false)
+	}
 	return []*schema.ResourceData{d}, nil
 }
 

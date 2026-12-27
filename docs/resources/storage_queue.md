@@ -23,6 +23,7 @@ A message queue in a storage account.
 ### Optional
 
 - `access_level` (String)
+- `quota_gb` (Number) Its size limit.
 
 ### Read-Only
 

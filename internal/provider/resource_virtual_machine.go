@@ -159,6 +159,11 @@ func resourceVirtualMachine() *schema.Resource {
 				Computed:    true,
 				Description: "Command the platform suggests for connecting, e.g. `ssh -p 22000 ubuntu@web-01-canada-1a2b3c.hiokcloud.com`.",
 			},
+			"keep_os_disk_on_destroy": {
+				Type: schema.TypeBool, Optional: true, Default: false,
+				Description: "Keep the operating system disk as a disk of its own when the machine is destroyed. " +
+					"It costs money until it is deleted. Data disks (hiok_disk) are never removed with the machine.",
+			},
 			"imported": importedSchema(),
 		},
 	}
@@ -422,10 +427,11 @@ func vmDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagno
 	name := d.Id()
 
 	// destroy-vm takes a JSON body; a query string is rejected with 415.
-	body := map[string]any{"vmName": name}
+	body := map[string]any{"vmName": name, "keepDisk": d.Get("keep_os_disk_on_destroy").(bool)}
 	if r := d.Get("region").(string); r != "" {
 		body["regions"] = []string{r}
 	}
+	card := ownNetworkCard(ctx, c, name)
 	err := c.Do(ctx, http.MethodDelete, "/api/VirtualMachine/destroy-vm", body, nil)
 	if err != nil && !client.IsNotFound(err) {
 		return diag.FromErr(err)
@@ -435,5 +441,31 @@ func vmDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagno
 		return diag.FromErr(err)
 	}
 	d.SetId("")
+	if card != "" {
+		if err := c.Do(ctx, http.MethodDelete, "/api/network-interfaces/"+url.PathEscape(card), nil, nil); err != nil && !client.IsNotFound(err) {
+			return diag.Diagnostics{{Severity: diag.Warning, Summary: "The machine is gone, its network interface is not", Detail: err.Error()}}
+		}
+	}
 	return nil
+}
+
+// ownNetworkCard is the id of the network interface that was made with the machine. The
+// platform keeps it when the machine goes; nobody asked Terraform for it, so it goes too.
+func ownNetworkCard(ctx context.Context, c *client.Client, vm string) string {
+	var resp struct {
+		Data []struct {
+			ID        string `json:"id"`
+			VMName    string `json:"vmName"`
+			IsPrimary bool   `json:"isPrimary"`
+		} `json:"data"`
+	}
+	if err := c.Do(ctx, http.MethodGet, "/api/network-interfaces", nil, &resp); err != nil {
+		return ""
+	}
+	for _, n := range resp.Data {
+		if n.IsPrimary && client.VisibleName(n.VMName) == client.VisibleName(vm) {
+			return n.ID
+		}
+	}
+	return ""
 }

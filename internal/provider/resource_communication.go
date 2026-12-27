@@ -14,7 +14,7 @@ import (
 
 func resourceCommunicationService() *schema.Resource {
 	return &schema.Resource{
-		Description:   "A Hiok Communication Service: the container for mail domains and senders.",
+		Description:   "A HiokCloud Communication Service: the container for mail domains and senders.",
 		CreateContext: commServiceCreate,
 		ReadContext:   commServiceRead,
 		DeleteContext: commServiceDelete,

@@ -479,7 +479,7 @@ resource "hiok_storage_account" "s" {
 			}
 			var sawVMBody, sawStorageByID bool
 			for _, l := range m.Log() {
-				sawVMBody = sawVMBody || regexp.MustCompile(`^DELETE /api/VirtualMachine/destroy-vm \{"regions":\["canada"\],"vmName":"vm1"\}$`).MatchString(l)
+				sawVMBody = sawVMBody || regexp.MustCompile(`^DELETE /api/VirtualMachine/destroy-vm \{"keepDisk":false,"regions":\["canada"\],"vmName":"vm1"\}$`).MatchString(l)
 				sawStorageByID = sawStorageByID || regexp.MustCompile(`^DELETE /api/StorageAccount/0{8}-0{4}-4000-8000-\d{12}$`).MatchString(l)
 			}
 			if !sawVMBody || !sawStorageByID {

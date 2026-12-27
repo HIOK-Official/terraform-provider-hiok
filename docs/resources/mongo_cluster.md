@@ -3,12 +3,12 @@
 page_title: "hiok_mongo_cluster Resource - hiok"
 subcategory: ""
 description: |-
-  A managed MongoDB cluster. One region gives a single node; several give a replica set with a member in each.
+  A document database for MongoDB drivers. One region gives a single node; several give a replica set with a member in each.
 ---
 
 # hiok_mongo_cluster (Resource)
 
-A managed MongoDB cluster. One region gives a single node; several give a replica set with a member in each.
+A document database for MongoDB drivers. One region gives a single node; several give a replica set with a member in each.
 
 
 

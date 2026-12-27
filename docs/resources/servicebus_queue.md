@@ -23,9 +23,14 @@ A queue with competing consumers, dead-lettering and optional sessions.
 ### Optional
 
 - `dead_lettering_enabled` (Boolean) Park poison messages instead of losing them.
+- `duplicate_detection_window_seconds` (Number) How far back ids are remembered.
+- `forward_dead_lettered_to` (String) Queue or topic dead-lettered messages are passed on to.
+- `forward_to` (String) Queue or topic every message is passed on to.
 - `lock_duration_seconds` (Number) How long a received message stays locked.
 - `max_delivery_count` (Number) Attempts before a message is dead-lettered.
+- `max_size_megabytes` (Number) Its size limit.
 - `message_ttl_seconds` (Number) Message lifetime. 0 disables expiry.
+- `requires_duplicate_detection` (Boolean) Drop a message whose id was seen before.
 - `requires_session` (Boolean) Keep related messages in order on one consumer.
 
 ### Read-Only
