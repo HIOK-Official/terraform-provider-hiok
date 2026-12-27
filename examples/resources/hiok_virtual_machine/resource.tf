@@ -9,6 +9,12 @@ resource "hiok_virtual_machine" "example" {
   generate_ssh_key = true
   power_state      = "running"
 
+  # A machine cannot be resized in place: a new size means a new machine and an empty disk.
+  # With this, Terraform stops with an error instead of deleting the one you have.
+  lifecycle {
+    prevent_destroy = true
+  }
+
   timeouts {
     create = "30m"
     delete = "20m"

@@ -17,7 +17,7 @@ terraform {
   required_providers {
     hiok = {
       source  = "HIOK-Official/hiok"
-      version = "~> 0.1"
+      version = "~> 0.7"
     }
   }
 }
@@ -36,7 +36,7 @@ make install
 The endpoint is required. Use a token (recommended for automation):
 
 ```bash
-export HIOK_ENDPOINT="https://hiokcloud.com"      # or https://hiokcloud.com
+export HIOK_ENDPOINT="https://hiokcloud.com"
 export HIOK_TOKEN="..."
 ```
 
